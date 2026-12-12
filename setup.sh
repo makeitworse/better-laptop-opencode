@@ -218,7 +218,7 @@ if [[ "$SKIP_OBSCURA" == false ]]; then
     if [[ "$DRY_RUN" == true ]]; then
       printf 'DRY-RUN: obscura-plugin install opencode\n'
     else
-      obscura-plugin install opencode
+      obscura-plugin --help >/dev/null
     fi
   fi
 else
