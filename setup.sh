@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # OpenCode toolchain installer for Linux, macOS, and WSL2.
+# Native Windows users: run setup.ps1 from PowerShell.
 set -Eeuo pipefail
 
 readonly OPENCODE_INSTALL_URL="https://opencode.ai/v2/install"
@@ -72,7 +73,7 @@ if [[ "$PLATFORM" == "linux" ]] && grep -qi microsoft /proc/version 2>/dev/null;
   PLATFORM="wsl2"
 fi
 
-command -v curl >/dev/null 2>&1 || die "curl is required."
+command -v curl >/dev/null 2>&1 || die "curl is required. Install curl with your OS package manager and rerun."
 
 refresh_path() {
   local dir
@@ -249,7 +250,6 @@ fi
 
 if [[ "$SKIP_PLUGINS" == false ]]; then
   log "Installing OpenCode plugins"
-  # BUG FIX: Ensure the config directory exists before writing to it!
   mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
   
   backup_file "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json"
@@ -281,3 +281,16 @@ log "Setup finished"
 printf 'OpenCode: %s\n' "$(opencode --version 2>/dev/null || echo 'not installed')"
 printf 'RTK:      %s\n' "$(rtk --version 2>/dev/null || echo 'not installed')"
 printf 'uv:       %s\n' "$(uv --version 2>/dev/null || echo 'not installed')"
+cat <<'NOTICE'
+
+Next steps:
+  1. Restart your terminal so PATH changes persist.
+  2. Launch OpenCode with: opencode
+  3. Run /connect to configure a model provider.
+  4. Verify plugins with: /ponytail and /advisor
+  5. For Graphify, run from your project: graphify install --platform opencode
+  6. For Spec Kit, initialise your own project with:
+       specify init --here --ai opencode
+
+Spec Kit project initialisation is intentionally not run automatically.
+NOTICE
