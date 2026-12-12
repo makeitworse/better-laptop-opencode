@@ -222,6 +222,12 @@ if (-not $SkipGraphify -or -not $SkipSpecKit) {
 if (-not $SkipPlugins) {
     Write-Step 'Installing OpenCode plugins'
     $globalConfigDir = Join-Path $HOME '.config\opencode'
+    
+    # BUG FIX: Ensure the directory exists before modifying it
+    if (-not (Test-Path -LiteralPath $globalConfigDir)) {
+        New-Item -ItemType Directory -Path $globalConfigDir -Force | Out-Null
+    }
+
     Backup-File (Join-Path $globalConfigDir 'opencode.json')
     Backup-File (Join-Path $globalConfigDir 'opencode.jsonc')
 
