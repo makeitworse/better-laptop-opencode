@@ -1,3 +1,22 @@
+# Graphify output
 graphify-out/
+
+# OpenCode generated files
 .opencode/cache/
+.opencode/plugins/
+.opencode/skills/
+
+# Node
 node_modules/
+npm-debug.log*
+
+# Python
+__pycache__/
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Installer backups
+*.bak.*
