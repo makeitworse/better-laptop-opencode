@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  bash:
+    name: Bash syntax and ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: Bash syntax
+        run: bash -n setup.sh
+      - name: ShellCheck
+        run: shellcheck setup.sh
+      - name: Validate opencode.jsonc
+        run: node tests/validate-jsonc.js opencode.jsonc
+
+  powershell:
+    name: PowerShell syntax and PSScriptAnalyzer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse setup.ps1
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path 'setup.ps1'),
+            [ref]$null,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        run: Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+      - name: Run PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          $results = Invoke-ScriptAnalyzer -Path setup.ps1 -Severity Error, Warning
+          $results | Format-Table -AutoSize
+          if ($results | Where-Object Severity -eq 'Error') { exit 1 }
+
+  macos:
+    name: macOS bash syntax
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ShellCheck
+        run: brew install shellcheck
+      - name: Bash syntax
+        run: bash -n setup.sh
+      - name: ShellCheck
+        run: shellcheck setup.sh
+
+  mocked-dry-run:
+    name: Mocked dry run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create mocked commands
+        run: |
+          mkdir -p mockbin
+          cat > mockbin/opencode <<'MOCK'
+          #!/usr/bin/env bash
+          if [[ "$1" == "--version" ]]; then echo "2.4.5"; exit 0; fi
+          if [[ "$1" == "plugin" && "$2" == "list" ]]; then echo ""; exit 0; fi
+          if [[ "$1" == "plugin" && "$2" == "add" ]]; then echo "added $3"; exit 0; fi
+          exit 0
+          MOCK
+          chmod +x mockbin/opencode
+          cat > mockbin/uv <<'MOCK'
+          #!/usr/bin/env bash
+          if [[ "$1" == "--version" ]]; then echo "uv 0.9.0"; exit 0; fi
+          exit 0
+          MOCK
+          chmod +x mockbin/uv
+          cat > mockbin/rtk <<'MOCK'
+          #!/usr/bin/env bash
+          if [[ "$1" == "--version" ]]; then echo "rtk 0.27.0"; exit 0; fi
+          if [[ "$1" == "gain" ]]; then exit 0; fi
+          exit 0
+          MOCK
+          chmod +x mockbin/rtk
+          cat > mockbin/graphify <<'MOCK'
+          #!/usr/bin/env bash
+          if [[ "$1" == "--version" ]]; then echo "graphify 0.9.74"; exit 0; fi
+          exit 0
+          MOCK
+          chmod +x mockbin/graphify
+          cat > mockbin/specify <<'MOCK'
+          #!/usr/bin/env bash
+          if [[ "$1" == "--version" ]]; then echo "specify 0.0.1"; exit 0; fi
+          exit 0
+          MOCK
+          chmod +x mockbin/specify
+      - name: Dry run with mocks
+        env:
+          PATH: ${{ github.workspace }}/mockbin:${{ env.PATH }}
+        run: bash setup.sh --dry-run --yes --skip-obscura
