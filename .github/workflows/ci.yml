@@ -18,6 +18,10 @@ jobs:
         run: bash -n setup.sh
       - name: ShellCheck
         run: shellcheck setup.sh
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
       - name: Validate opencode.jsonc
         run: node tests/validate-jsonc.js opencode.jsonc
 
