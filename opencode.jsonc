@@ -1,5 +1,5 @@
 {
-  "$schema": "https://opencode.ai",
+ "$schema": "https://opencode.ai/config.json",
   "plugins": [
     "@dietrichgebert/ponytail",
     "oc-advisor"
