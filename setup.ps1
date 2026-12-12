@@ -194,8 +194,8 @@ if (-not $SkipObscura) {
         Invoke-DownloadedPowerShellScript $ObscuraInstaller
         Refresh-UserPath
     }
-    Require-Command 'obscura-plugin' 'Check the Obscura installer output and your PATH.'
-    Invoke-Native 'obscura-plugin' @('--version')
+       Require-Command 'obscura-plugin' 'Check the Obscura installer output and your PATH.'
+    Invoke-Native 'obscura-plugin' @('--help')
     Invoke-Native 'obscura-plugin' @('install', 'opencode')
 } else {
     Write-Warn 'Skipping Obscura installation as requested.'
