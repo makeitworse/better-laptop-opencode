@@ -1,7 +1,23 @@
+mkdir -p ~/.config/opencode
+
+cat << 'EOF' > ~/.config/opencode/opencode.json
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/deepseek-v4-flash-free",
+  "fallback_models": [
+    "opencode/big-pickle",
+    "opencode/minimax-m3-free",
+    "opencode/kimi-k2.5-free"
+  ],
   "plugins": [
     "@dietrichgebert/ponytail",
-    "@pfoundation/ocadvisor"
+    {
+      "package": "@pfoundation/ocadvisor",
+      "options": {
+        "model": "opencode/nemotron-3-ultra-free",
+        "variant": "xhigh"
+      }
+    }
   ]
 }
+EOF
