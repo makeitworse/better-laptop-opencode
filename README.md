@@ -46,3 +46,8 @@ Set-Location better-laptop-opencode
 Set-ExecutionPolicy -Scope Process Bypass -Force
 .\setup.ps1
 opencode
+git clone https://github.com/makeitworse/better-laptop-opencode.git
+Set-Location better-laptop-opencode
+Set-ExecutionPolicy -Scope Process Bypass -Force
+.\setup.ps1
+opencode
