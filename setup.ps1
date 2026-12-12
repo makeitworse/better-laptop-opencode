@@ -2,10 +2,6 @@
 <#
 .SYNOPSIS
 Installs OpenCode V2 and the better-laptop-opencode toolchain on native Windows.
-
-.DESCRIPTION
-Installs OpenCode (via WinGet or the official install script), uv, RTK, Obscura,
-Graphify, Spec Kit, and the OpenCode plugins Ponytail and Advisor.
 #>
 [CmdletBinding()]
 param(
@@ -108,7 +104,12 @@ function Backup-File([string]$Path) {
 }
 
 function Install-OpenCodePlugin([string]$Package) {
-    $pluginList = (& opencode plugin list 2>$null | Out-String)
+    # Safely check if plugin list fails (e.g. before config is generated)
+    $pluginList = ""
+    if (Get-Command opencode -ErrorAction SilentlyContinue) {
+        $pluginList = (& opencode plugin list 2>&1 | Out-String)
+    }
+    
     if ($pluginList -notmatch [regex]::Escape($Package)) {
         Invoke-Native 'opencode' @('plugin', 'add', $Package)
     } else {
@@ -223,7 +224,6 @@ if (-not $SkipPlugins) {
     Write-Step 'Installing OpenCode plugins'
     $globalConfigDir = Join-Path $HOME '.config\opencode'
     
-    # BUG FIX: Ensure the directory exists before modifying it
     if (-not (Test-Path -LiteralPath $globalConfigDir)) {
         New-Item -ItemType Directory -Path $globalConfigDir -Force | Out-Null
     }
