@@ -1,7 +1,4 @@
 
----
-
-```bash
 #!/usr/bin/env bash
 # OpenCode toolchain installer for Linux, macOS, and WSL2.
 # Native Windows users: run setup.ps1 from PowerShell.
