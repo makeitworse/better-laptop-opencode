@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # OpenCode toolchain installer for Linux, macOS, and WSL2.
-# Native Windows users: run setup.ps1 from PowerShell.
 set -Eeuo pipefail
 
 readonly OPENCODE_INSTALL_URL="https://opencode.ai/v2/install"
@@ -41,8 +40,6 @@ Options:
   --skip-graphify        Skip Graphify CLI installation.
   --skip-speckit         Skip Spec Kit CLI installation.
   --skip-plugins         Skip OpenCode plugin installation.
-
-Native Windows users must use setup.ps1 from PowerShell.
 EOF
 }
 
@@ -67,7 +64,7 @@ trap 'status=$?; printf "\nERROR: command failed (exit %s) near line %s.\n" "$st
 case "$(uname -s)" in
   Linux*)  PLATFORM="linux" ;;
   Darwin*) PLATFORM="macos" ;;
-  MINGW*|MSYS*|CYGWIN*) die "Use setup.ps1 in native Windows PowerShell. This script is for Linux, macOS, and WSL2." ;;
+  MINGW*|MSYS*|CYGWIN*) die "Use setup.ps1 in native Windows PowerShell." ;;
   *) die "Unsupported operating system: $(uname -s)" ;;
 esac
 
@@ -75,7 +72,7 @@ if [[ "$PLATFORM" == "linux" ]] && grep -qi microsoft /proc/version 2>/dev/null;
   PLATFORM="wsl2"
 fi
 
-command -v curl >/dev/null 2>&1 || die "curl is required. Install curl with your OS package manager and rerun this script."
+command -v curl >/dev/null 2>&1 || die "curl is required."
 
 refresh_path() {
   local dir
@@ -100,22 +97,13 @@ backup_file() {
 }
 
 run_installer() {
-  local url="$1" interpreter="$2" tmp
+  local url="$1" interpreter="$2"
   if [[ "$DRY_RUN" == true ]]; then
     printf 'DRY-RUN: would download %s and execute with %s\n' "$url" "$interpreter"
     return 0
   fi
-  tmp="$(mktemp)"
-  if ! curl --proto '=https' --tlsv1.2 -fsSL "$url" -o "$tmp"; then
-    rm -f "$tmp"
-    die "Could not download installer: $url"
-  fi
-  if "$interpreter" "$tmp"; then
-    rm -f "$tmp"
-  else
-    local status=$?
-    rm -f "$tmp"
-    return "$status"
+  if ! curl --proto '=https' --tlsv1.2 -fsSL "$url" | "$interpreter"; then
+    die "Installer failed: $url"
   fi
 }
 
@@ -253,14 +241,17 @@ if [[ "$SKIP_GRAPHIFY" == false || "$SKIP_SPECKIT" == false ]]; then
     fi
   fi
   refresh_path
-  [[ "$SKIP_GRAPHIFY" == false ]] && require_command graphify "The uv tool bin directory (usually ~/.local/bin) must be on PATH."
-  [[ "$SKIP_SPECKIT" == false ]] && require_command specify "The uv tool bin directory (usually ~/.local/bin) must be on PATH."
+  [[ "$SKIP_GRAPHIFY" == false ]] && require_command graphify "The uv tool bin directory must be on PATH."
+  [[ "$SKIP_SPECKIT" == false ]] && require_command specify "The uv tool bin directory must be on PATH."
   [[ "$SKIP_GRAPHIFY" == false ]] && graphify --version
   [[ "$SKIP_SPECKIT" == false ]] && specify --version
 fi
 
 if [[ "$SKIP_PLUGINS" == false ]]; then
   log "Installing OpenCode plugins"
+  # BUG FIX: Ensure the config directory exists before writing to it!
+  mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+  
   backup_file "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json"
   backup_file "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.jsonc"
 
@@ -290,16 +281,3 @@ log "Setup finished"
 printf 'OpenCode: %s\n' "$(opencode --version 2>/dev/null || echo 'not installed')"
 printf 'RTK:      %s\n' "$(rtk --version 2>/dev/null || echo 'not installed')"
 printf 'uv:       %s\n' "$(uv --version 2>/dev/null || echo 'not installed')"
-cat <<'NOTICE'
-
-Next steps:
-  1. Restart your terminal so PATH changes persist.
-  2. Launch OpenCode with: opencode
-  3. Run /connect to configure a model provider.
-  4. Verify plugins with: /ponytail and /advisor
-  5. For Graphify, run from your project: graphify install --platform opencode
-  6. For Spec Kit, initialise your own project with:
-       specify init --here --ai opencode
-
-Spec Kit project initialisation is intentionally not run automatically.
-NOTICE
